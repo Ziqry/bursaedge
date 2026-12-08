@@ -8,12 +8,12 @@ from functools import lru_cache
 from typing import Annotated, Any
 from zoneinfo import ZoneInfo
 
-from fastapi import Depends, FastAPI
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse
 from sqlalchemy.engine import Engine
 
 from bursaedge import DISCLAIMER, __version__
-from bursaedge.data import storage
+from bursaedge.data import maybank, storage
 from bursaedge.market.config import bursa_config
 from bursaedge.settings import Settings
 
@@ -58,6 +58,15 @@ def data_health(engine: Engine, now: datetime | None = None) -> dict[str, Any]:
         if age > HEARTBEAT_STALE_SECONDS:
             status = "silent"
         recorder = {**hb, "ts": ts.isoformat(), "age_seconds": int(age), "status": status}
+    mb_ts = maybank.last_snapshot_ts(engine)
+    maybank_feed: dict[str, Any] = {"status": "not_connected"}
+    if mb_ts:
+        mb_age = (now - mb_ts).total_seconds()
+        maybank_feed = {
+            "last_snapshot": mb_ts.isoformat(),
+            "age_seconds": int(mb_age),
+            "status": "ok" if mb_age <= 120 else "silent",
+        }
     issues = storage.recent_issues(engine)
     for i in issues:
         for k in ("ts", "found_ts"):
@@ -69,7 +78,27 @@ def data_health(engine: Engine, now: datetime | None = None) -> dict[str, Any]:
         overall = "amber"
     if recorder["status"] in ("failing", "silent") or any(i["severity"] == "error" for i in issues):
         overall = "red"
-    return {"overall": overall, "config": cfg, "recorder": recorder, "issues": issues}
+    return {
+        "overall": overall,
+        "config": cfg,
+        "recorder": recorder,
+        "maybank_feed": maybank_feed,
+        "issues": issues,
+    }
+
+
+LOOPBACK = {"127.0.0.1", "::1", "localhost", "testclient"}
+
+
+@app.post("/api/maybank/quotes")
+def post_maybank_quotes(
+    snap: maybank.QuoteSnapshot, request: Request, engine: EngineDep
+) -> dict[str, int]:
+    """Receive a quote snapshot from the read-only browser extension. Loopback only."""
+    host = request.client.host if request.client else ""
+    if host not in LOOPBACK:
+        raise HTTPException(status_code=403, detail="local connections only")
+    return {"stored": maybank.write_snapshot(engine, snap)}
 
 
 @app.get("/api/data-health")
@@ -111,6 +140,8 @@ def page_data_health(engine: EngineDep) -> str:
 <h1>Data health: <span style="color:{_COLORS[d["overall"]]}">{d["overall"].upper()}</span></h1>
 <h2>Recorder</h2><p>Status: <b>{e(str(rec.get("status")))}</b>
 {e(str(rec.get("ts", "")))} {e(str(rec.get("message", "") or ""))}</p>
+<h2>Maybank live feed (optional)</h2><p>Status: <b>{e(str(d["maybank_feed"]["status"]))}</b>
+{e(str(d["maybank_feed"].get("last_snapshot", "")))}</p>
 <h2>Bursa rules &amp; costs config</h2>
 <table><tr><th>Item</th><th>Status</th><th>Age (days)</th><th>Source</th></tr>{cfg_rows}</table>
 <h2>Data-quality issues (latest 200)</h2>

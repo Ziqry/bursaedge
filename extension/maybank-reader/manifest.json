@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "BursaEdge Maybank Reader (read-only)",
+  "version": "0.1.0",
+  "description": "Reads the visible Live Quotes grid on your own logged-in Maybank page and sends prices to BursaEdge on this PC (127.0.0.1). Never clicks, types, or reads credentials.",
+  "permissions": [],
+  "host_permissions": ["http://127.0.0.1:8000/*"],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    {
+      "matches": ["https://*/*csmsq.aspx*"],
+      "js": ["content.js"],
+      "all_frames": true,
+      "run_at": "document_idle"
+    }
+  ],
+  "action": { "default_title": "BursaEdge Maybank Reader", "default_popup": "popup.html" }
+}

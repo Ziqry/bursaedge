@@ -114,6 +114,8 @@ def make_engine(url: str) -> Engine:
 
 
 def init_db(engine: Engine) -> None:
+    from bursaedge.data import maybank  # noqa: F401  (registers the quote table)
+
     metadata.create_all(engine)
     if engine.dialect.name == "postgresql":
         with engine.begin() as conn:
