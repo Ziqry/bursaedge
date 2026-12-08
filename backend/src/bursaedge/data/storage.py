@@ -19,6 +19,7 @@ from sqlalchemy import (
     Table,
     Text,
     create_engine,
+    delete,
     insert,
     select,
     text,
@@ -165,15 +166,30 @@ def write_bars(engine: Engine, df: pd.DataFrame) -> int:
     return written
 
 
-def write_issues(engine: Engine, issues: list[Issue]) -> None:
-    if not issues:
-        return
+def write_issues(
+    engine: Engine,
+    issues: list[Issue],
+    replace_symbols: list[str] | None = None,
+    replace_from: datetime | None = None,
+    replace_to: datetime | None = None,
+) -> None:
+    """Store issues. With ``replace_*`` set, first delete earlier issues for those symbols in
+    that time range, so a re-check of the same data supersedes the previous findings."""
     now = _now()
     with engine.begin() as conn:
-        conn.execute(
-            insert(data_quality_issue),
-            [{**i.as_dict(), "ts": i.ts.to_pydatetime(), "found_ts": now} for i in issues],
-        )
+        if replace_symbols and replace_from is not None and replace_to is not None:
+            conn.execute(
+                delete(data_quality_issue).where(
+                    data_quality_issue.c.symbol.in_(replace_symbols),
+                    data_quality_issue.c.ts >= replace_from,
+                    data_quality_issue.c.ts < replace_to,
+                )
+            )
+        if issues:
+            conn.execute(
+                insert(data_quality_issue),
+                [{**i.as_dict(), "ts": i.ts.to_pydatetime(), "found_ts": now} for i in issues],
+            )
 
 
 def write_heartbeat(

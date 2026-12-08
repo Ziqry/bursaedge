@@ -359,3 +359,26 @@ def test_no_trade_intervals_are_info_when_market_has_bars() -> None:
     outage = pd.concat([x.drop(index=range(10, 30)) for x in (a, b, c)], ignore_index=True)
     checks = {(i.check, i.severity) for i in quality.check_gaps(outage, "5m")}
     assert checks == {("gap", "error")}
+
+
+def test_newest_bar_not_yet_published_is_not_a_gap() -> None:
+    a = bars()
+    syms = []
+    for code in ("1155", "1023", "5347", "6888"):
+        x = a.copy()
+        x["symbol"] = code
+        syms.append(x)
+    # only one of four symbols has the latest bar so far
+    syms = [syms[0]] + [x.iloc[:-1] for x in syms[1:]]
+    issues = quality.check_gaps(pd.concat(syms, ignore_index=True), "5m")
+    assert [i for i in issues if i.check == "gap"] == []
+
+
+def test_rechecks_supersede_old_issues(engine: Engine) -> None:
+    now = datetime(2026, 12, 8, 11, 0, tzinfo=KL)
+    holey = bars().drop(index=range(10, 20)).reset_index(drop=True)
+    record_once(engine, provider_with(yahoo_like_frame()), ["1155"], "5m", now)
+    storage.write_issues(engine, quality.run_all(holey, "5m"))
+    assert any(i["check"] == "gap" for i in storage.recent_issues(engine))
+    record_once(engine, provider_with(yahoo_like_frame()), ["1155"], "5m", now)
+    assert not any(i["check"] == "gap" for i in storage.recent_issues(engine))

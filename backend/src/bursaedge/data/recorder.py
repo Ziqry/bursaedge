@@ -50,7 +50,13 @@ def record_once(
             return 0
         df = pd.concat(nonempty, ignore_index=True)
         n = storage.write_bars(engine, df)
-        storage.write_issues(engine, quality.run_all(df, interval))
+        storage.write_issues(
+            engine,
+            quality.run_all(df, interval),
+            replace_symbols=sorted(df["symbol"].unique()),
+            replace_from=start,
+            replace_to=now + timedelta(days=1),
+        )
         storage.write_heartbeat(engine, provider.name, True, n)
         return n
     except Exception as exc:  # recorder must survive a bad fetch and report it

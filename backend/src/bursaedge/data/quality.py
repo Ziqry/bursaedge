@@ -103,10 +103,16 @@ def check_gaps(
     if sub.empty:
         return issues
     step = INTERVALS[interval]
-    lo = window_start if window_start is not None else sub["ts"].min()
-    hi = window_end if window_end is not None else sub["ts"].max() + step
     n_symbols = sub["symbol"].nunique()
     coverage = sub.groupby("ts")["symbol"].nunique() / n_symbols
+    lo = window_start if window_start is not None else sub["ts"].min()
+    if window_end is not None:
+        hi = window_end
+    else:
+        # The newest bars arrive unevenly across symbols (provider delay), so stop at the latest
+        # bar time that most symbols already have; later times are "not published yet".
+        published = coverage[coverage >= 0.5] if n_symbols > 1 else coverage
+        hi = (published.index.max() if not published.empty else sub["ts"].max()) + step
     for sym, g in sub.groupby("symbol"):
         days = g["ts"].dt.tz_convert(KL).dt.normalize().unique()
         have = set(g["ts"])
