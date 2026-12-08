@@ -8,7 +8,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-    database_url: str = "postgresql+psycopg://bursaedge:change-me@localhost:5432/bursaedge"
+    # Local mode default: a SQLite file, no Docker needed. Docker Compose sets a Postgres URL.
+    database_url: str = "sqlite:///../data/bursaedge.db"
     mlflow_tracking_uri: str = "http://localhost:5000"
     tz: str = "Asia/Kuala_Lumpur"
     # Present only so that someone setting it gets a loud error. BursaEdge has no order path.

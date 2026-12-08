@@ -17,7 +17,22 @@ Full plan: [docs/PLAN.md](docs/PLAN.md).
 | 1b | Maybank live-quotes reader (optional) | not started |
 | 2–6 | Backtester, risk engine, ML, UI, paper trading + alerts | not started |
 
-## Run it locally (Windows/macOS/Linux with Docker Desktop)
+## Run it locally without Docker (current setup on Ziqry's PC)
+
+Needs only [uv](https://docs.astral.sh/uv/). Data goes to `data/bursaedge.db` (SQLite).
+
+```powershell
+cd backend
+uv sync
+# terminal 1: API + Data health page
+uv run uvicorn bursaedge.api.main:app --port 8000
+# terminal 2: recorder (only records during Bursa trading phases)
+uv run bursaedge-record --symbols 1155 1023 5347
+```
+
+Then open <http://localhost:8000/data-health>. Keep the PC awake 08:30–17:00 MYT.
+
+## Run it with Docker (later: Postgres + TimescaleDB + MLflow)
 
 ```bash
 cp .env.example .env          # then change POSTGRES_PASSWORD (and DATABASE_URL to match)

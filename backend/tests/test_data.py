@@ -272,3 +272,36 @@ def test_data_health_endpoints(engine: Engine) -> None:
         assert "clearing_fee" in page.text
     finally:
         app.dependency_overrides.clear()
+
+
+# ---------- fixes from first live run (8 Dec 2026) ----------
+
+
+def test_closing_auction_bars_are_info_not_warnings() -> None:
+    df = bars()
+    tal = df.iloc[[0]].copy()
+    tal["ts"] = pd.Timestamp("2026-12-08 16:50", tz=KL)
+    tal["available_ts"] = tal["ts"] + pd.Timedelta(minutes=20)
+    issues = quality.check_session_alignment(pd.concat([df, tal], ignore_index=True))
+    assert [(i.check, i.severity) for i in issues] == [("auction_phase", "info")]
+
+
+def test_gap_check_clipped_to_window_and_now() -> None:
+    df = bars()
+    late_start = df[df["ts"] >= pd.Timestamp("2026-12-08 10:50", tz=KL)]
+    assert quality.check_gaps(late_start, "5m") == []  # request began mid-morning
+    in_progress = df[df["ts"] <= pd.Timestamp("2026-12-08 10:35", tz=KL)]
+    assert quality.check_gaps(in_progress, "5m") == []  # session still running
+    holey = df.drop(index=[5]).reset_index(drop=True)
+    assert len(quality.check_gaps(holey, "5m")) == 1  # a real hole is still caught
+
+
+def test_yahoo_drops_placeholder_last_bar() -> None:
+    frame = yahoo_like_frame()
+    sym = "1155.KL"
+    last = frame.index[-1]
+    for col in ("Open", "High", "Low", "Close", "Adj Close"):
+        frame.loc[last, (sym, col)] = 9.5
+    frame.loc[last, (sym, "Volume")] = 0.0
+    df = provider_with(frame).normalise(frame, [sym], "5m")
+    assert len(df) == 68

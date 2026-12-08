@@ -81,6 +81,15 @@ class YahooProvider:
             else:
                 sub = raw.copy()
             sub = sub.dropna(subset=["Open", "High", "Low", "Close"], how="all")
+            # Yahoo often appends a placeholder for the bar still forming: flat OHLC, zero volume.
+            # It is not a completed bar, so it is dropped rather than stored.
+            if not sub.empty:
+                last = sub.iloc[-1]
+                if (
+                    last["Volume"] == 0
+                    and last["Open"] == last["High"] == last["Low"] == last["Close"]
+                ):
+                    sub = sub.iloc[:-1]
             if sub.empty:
                 continue
             idx = pd.DatetimeIndex(sub.index)

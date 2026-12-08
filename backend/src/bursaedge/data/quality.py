@@ -57,31 +57,58 @@ def check_invariants(df: pd.DataFrame) -> list[Issue]:
 
 
 def check_session_alignment(df: pd.DataFrame) -> list[Issue]:
-    """Intraday bars must start inside a continuous phase on a trading day."""
+    """Intraday bars must start inside a continuous phase on a trading day.
+
+    Bars in the pre-closing / trading-at-last phases (16:45-17:00) are real closing-auction
+    prints: recorded as ``info`` so they are visible but never treated as data errors.
+    """
     issues = []
     intraday = df[df["interval"] != "1d"]
     for _, r in intraday.iterrows():
         ts: pd.Timestamp = r["ts"].tz_convert(KL)
-        ok = False
+        kind = None
         if is_trading_day(ts.date()):
             for ph in bursa_config().sessions.phases:
-                if ph.kind == "continuous" and ph.start <= ts.time() < ph.end:
-                    ok = True
-        if not ok:
+                if ph.start <= ts.time() < ph.end:
+                    kind = ph.kind
+        if kind == "continuous":
+            continue
+        if kind in ("trading_at_last", "auction_call"):
+            issues.append(Issue(r["symbol"], ts, "auction_phase", "info", f"bar in {kind} phase"))
+        else:
             issues.append(
-                Issue(r["symbol"], ts, "off_session", "warn", "bar outside continuous phase")
+                Issue(r["symbol"], ts, "off_session", "warn", "bar outside trading phases")
             )
     return issues
 
 
-def check_gaps(df: pd.DataFrame, interval: str) -> list[Issue]:
-    issues = []
+def check_gaps(
+    df: pd.DataFrame,
+    interval: str,
+    window_start: pd.Timestamp | None = None,
+    window_end: pd.Timestamp | None = None,
+) -> list[Issue]:
+    """Missing continuous-session bars, only within [window_start, window_end).
+
+    Defaults: the earliest and latest bar in the whole frame (all symbols), so a request that
+    starts mid-morning or a session still in progress is not reported as missing data.
+    """
+    issues: list[Issue] = []
     sub = df[df["interval"] == interval]
+    if sub.empty:
+        return issues
+    step = INTERVALS[interval]
+    lo = window_start if window_start is not None else sub["ts"].min()
+    hi = window_end if window_end is not None else sub["ts"].max() + step
     for sym, g in sub.groupby("symbol"):
         days = g["ts"].dt.tz_convert(KL).dt.normalize().unique()
         have = set(g["ts"])
         for day in days:
-            missing = [t for t in expected_bar_starts(pd.Timestamp(day), interval) if t not in have]
+            missing = [
+                t
+                for t in expected_bar_starts(pd.Timestamp(day), interval)
+                if lo <= t and t + step <= hi and t not in have
+            ]
             if missing:
                 issues.append(
                     Issue(
