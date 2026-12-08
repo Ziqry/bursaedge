@@ -1,0 +1,19 @@
+# Companies classified under PN17 (Main Market) and GN3 (ACE Market), as published by Bursa.
+# Codes matched by name against the Main Market listing snapshot; ACE codes not yet loaded.
+source_url: https://www.bursamalaysia.com/trade/trading_resources/listing_directory/pn17_and_gn3_companies
+as_at: 2026-10-30
+retrieved_on: 2026-12-08
+verified: true
+companies:
+  - {code: "5169", name: Ho Hup Construction Company Berhad, status: PN17, trading: Trading}
+  - {code: "9393", name: Industronics Berhad, status: PN17, trading: Trading}
+  - {code: "6203", name: Khee San Berhad, status: PN17, trading: Trading}
+  - {code: null, name: Meridian Berhad, status: PN17, trading: Suspended}
+  - {code: "8346", name: Perak Corporation Bhd, status: PN17, trading: Trading}
+  - {code: "8532", name: Pertama Digital Berhad, status: PN17, trading: Suspended}
+  - {code: "7145", name: TXCD Berhad, status: PN17, trading: Trading}
+  - {code: "2283", name: Zelan Berhad, status: PN17, trading: Trading}
+  - {code: null, name: Asdion Berhad, status: GN3, trading: Suspended}
+  - {code: null, name: Lambo Group Berhad, status: GN3, trading: Suspended}
+  - {code: null, name: LYC Healthcare Berhad, status: GN3, trading: Suspended}
+  - {code: null, name: SMTrack Berhad, status: GN3, trading: Trading}
