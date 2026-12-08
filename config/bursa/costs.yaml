@@ -1,0 +1,41 @@
+# Transaction costs for Bursa equities. All rates are fractions (0.0003 = 0.03%).
+# Every item records where it came from. Unverified items are flagged and shown amber on Data health.
+clearing_fee:
+  rate: "0.0003"
+  max_per_contract: "1000.00"
+  min_per_contract: "0.00"
+  source_url: https://www.bursamalaysia.com/trade/trading_resources/equities/transaction_costs
+  retrieved_on: 2026-12-08
+  verified: true
+stamp_duty:
+  # RM1.00 per RM1,000 or fractional part, both buyer and seller, remitted to max RM1,000.
+  per_thousand: "1.00"
+  max_per_contract: "1000.00"
+  remission_expires_on: 2028-07-12
+  source_url: https://www.bursamalaysia.com/trade/trading_resources/equities/transaction_costs
+  secondary_source_url: https://www.pwc.com/my/en/publications/mtb/stamp-duty.html
+  retrieved_on: 2026-12-08
+  verified: true
+brokerage_profiles:
+  maybank_cash:
+    description: Maybank Share Trading Cash Account (online)
+    rate: "0.001"
+    min_fee: "8.00"
+    source_url: https://www.maybank2u.com.my/iwov-resources/pdf/personal/digital_banking/share-trading-pds.pdf
+    retrieved_on: 2026-12-08
+    verified: true
+  maybank_nonmargin:
+    description: Maybank IB Non-Margin (contra) online, value up to RM100,000
+    rate: "0.0042"
+    min_fee: "0.00"
+    source_url: https://www.maybank2u.com.my/Investment-bank/en/retail-investors/products/stocks-trading/cash/non-margin.page
+    retrieved_on: 2026-12-08
+    verified: true
+default_brokerage_profile: maybank_cash
+sst_on_brokerage:
+  # Conservative assumption: 8% charged on brokerage. Maybank's fee page mentions SST only on the
+  # CDS opening fee, so this may overstate costs. Confirm from a real contract note.
+  rate: "0.08"
+  source_url: https://www.pwc.com/my/en/publications/mtb/service-tax.html
+  retrieved_on: 2026-12-08
+  verified: false

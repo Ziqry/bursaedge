@@ -1,0 +1,20 @@
+# Bursa Malaysia equities trading phases (Normal Market and Odd Lot Market), Asia/Kuala_Lumpur.
+source_url: https://www.bursamalaysia.com/trade/trading_resources/equities/trading_sessions
+retrieved_on: 2026-12-08
+verified: true
+timezone: Asia/Kuala_Lumpur
+trading_weekdays: [0, 1, 2, 3, 4]  # Mon-Fri
+phases:
+  - {name: pre_opening_1, start: "08:30", end: "09:00", kind: auction_call}
+  - {name: continuous_1, start: "09:00", end: "12:30", kind: continuous}
+  - {name: lunch, start: "12:30", end: "14:00", kind: closed}
+  - {name: pre_opening_2, start: "14:00", end: "14:30", kind: auction_call}
+  - {name: continuous_2, start: "14:30", end: "16:45", kind: continuous}
+  - {name: pre_closing, start: "16:45", end: "16:50", kind: auction_call}
+  - {name: trading_at_last, start: "16:50", end: "17:00", kind: trading_at_last}
+notes: >
+  Unmatched first-session orders carry into the second session (day orders).
+  Whether auction phases end at a random time is NOT yet verified (needs PO Trading Manual V38).
+# BursaEdge policy (not an exchange rule): all positions must be flat by this time,
+# so no position is exposed to the closing auction or held overnight.
+policy_flat_by: "16:45"

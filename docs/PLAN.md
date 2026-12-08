@@ -210,7 +210,7 @@ official data feed or API to retail clients.
 ## 6. Risk engine (summary)
 
 Size = floor((capital × risk%) / (entry − stop) / 100) × 100 shares, after including round-trip costs
-in the per-share risk. Defaults: risk 0.5% (hard cap 2%, enforced in code and config validation),
+in the per-share risk, and never more than available cash (Cash Account, no margin). Defaults: risk 0.5% (hard cap 2%, enforced in code and config validation),
 daily loss limit 2% → lock until next trading day, max concurrent positions, max exposure per stock
 and sector, stop after N consecutive losses, global kill switch. Each signal shows entry, stop,
 target, size, RM at risk, EV after costs and a pass/fail line for every check. A trade with size
@@ -295,7 +295,7 @@ Discord Developer Portal and invite it; I'll write step-by-step instructions in 
 | 0 | Repo skeleton, uv, ruff, pre-commit, CI, Docker Compose (Postgres+Timescale, MLflow), `.env.example` | `docker compose up` shows a health endpoint |
 | 1 | DataProvider + YahooProvider + licensed stub; instrument master incl. delisted; corporate actions; Bursa config (sessions, ticks, lots, costs, limits, holidays, IDSS, PN17/GN3, Shariah) with sources; data-quality checks; **live bar recorder starts collecting our own intraday history**; minimal Data health page | Data health page for the universe; cost calculator matches a real contract note to the sen |
 | 1b | Read-only browser extension + `MaybankScreenProvider` (real-time L1 from Ziqry's own logged-in page, localhost only, no credentials, no order buttons); heartbeat + fallback to Yahoo | Live bid/ask from your Maybank page recorded in BursaEdge; feed loss detected and Yahoo takes over |
-| 2 | Event-driven backtester, cost model, fill model, random-entry Monte Carlo, buy-and-hold KLCI | Backtest of a trivial strategy vs the three baselines, costs broken out |
+| 2 | Event-driven backtester, cost model, fill model, random-entry Monte Carlo, buy-and-hold KLCI, **capital sweep (RM5k, 8k, 20k, 50k) so the capital figure is chosen from evidence** | Backtest of a trivial strategy vs the three baselines, costs broken out, results per capital level |
 | 3 | Risk engine (≥ 95% coverage), rule-based baseline strategy, EV gate, **scanner producing full trade plans (entry/stop/target/time exit/size) or NO TRADE** | Baseline strategy report; honest verdict on edge after costs; scanner run over a replayed day |
 | 4 | Labels, features, walk-forward, purged CV, calibration, SHAP, MLflow, DSR | Model report card with reliability plot and DSR |
 | 5 | Full Next.js UI: all seven pages, permanent notice, single-user auth | Click-through of every page |
@@ -325,8 +325,13 @@ cannot plausibly clear a ~1% hurdle, we discuss before spending on Phase 4 (see 
 4. **Universe defaults.** Starting thresholds: min average daily value traded (e.g. RM2m over 20 days),
    min price (e.g. RM0.50, given tick-size cost), Main Market only or include ACE? Shariah filter on
    or off by default?
-5. **Capital for sizing.** What paper capital should defaults assume (e.g. RM20,000 or RM100,000)?
-   Minimum fees make small accounts much costlier in % terms.
+5. **Capital for sizing. ANSWERED 8 Dec 2026: RM8,000** (first said RM100, changed after seeing that
+   minimum fees make RM100 untradeable; configurable in `config/risk.yaml`). At RM8,000, 0.5% risk is
+   RM40 per trade, but the position is also capped by cash (Cash Account, no margin), so most trades
+   use close to the full RM8,000. One round trip then costs about RM37 (brokerage RM8 + clearing RM2.40
+   + stamp duty RM8, each side), roughly equal to the whole RM40 risk budget, before the spread. Only
+   setups with a large reward relative to risk can pass the EV gate; expect mostly NO TRADE.
+   Backtests and paper trading will also show results at other capital levels side by side.
 6. **Stop rule.** Agree that if Phase 3 shows no edge after costs, we pause and review before Phase 4?
 7. **Reuse your screener?** Your existing Bursa undervalued-stock screener (GitHub
    `Ziqry/Bursa-Malaysia-undervalued-stock-screener`, local `D:\DDD\STONK`) already handles .KL symbols

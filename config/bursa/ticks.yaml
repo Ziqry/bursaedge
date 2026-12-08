@@ -1,0 +1,16 @@
+# Minimum price movement (tick size). Prices in RM.
+source_url: https://www.bursamalaysia.com/trade/trading_resources/equities/board_lot
+retrieved_on: 2026-12-08
+verified: true
+board_lot: 100
+# Table I - securities (shares, warrants, etc.). Each band applies from `from` (inclusive).
+securities:
+  - {from: "0.000", tick: "0.005"}
+  - {from: "1.00", tick: "0.01"}
+  - {from: "10.00", tick: "0.02"}
+  - {from: "100.00", tick: "0.10"}
+# Table II - equity-based ETFs (not in the default universe).
+equity_etf:
+  - {from: "0.000", tick: "0.001"}
+  - {from: "1.00", tick: "0.005"}
+  - {from: "3.00", tick: "0.01"}

@@ -1,0 +1,9 @@
+# Static price limits on non-listing days, measured from the reference price (normally previous close).
+# NOT verified on an official Bursa page yet: taken from a broker help page. Dynamic and last-price
+# limits and circuit breakers still to be confirmed from the PO Trading Manual.
+source_url: https://moomoo.com/my/support/topic9_45
+retrieved_on: 2026-12-08
+verified: false
+static:
+  below_one_ringgit_abs: "0.30"   # price < RM1.00: +/- RM0.30
+  from_one_ringgit_pct: "0.30"    # price >= RM1.00: +/- 30%

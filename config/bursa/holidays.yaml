@@ -1,0 +1,46 @@
+# Bursa Malaysia market holidays as published. Labuan-only holidays are excluded.
+# Rule (a) on the page: a holiday falling on Sunday is observed on the following Monday.
+# Observed dates are derived in code; Bursa issues final announcements before each holiday,
+# so derived dates are flagged "verify against announcement" on Data health.
+source_url: https://www.bursamalaysia.com/about_bursa/about_us/calendar
+retrieved_on: 2026-12-08
+verified: true
+sunday_rule: next_weekday
+holidays:
+  2026:
+    - {date: 2026-01-01, name: New Year's Day}
+    - {date: 2026-02-01, name: Thaipusam}
+    - {date: 2026-02-17, name: Chinese New Year}
+    - {date: 2026-02-18, name: Chinese New Year}
+    - {date: 2026-03-07, name: Nuzul Al'Quran}
+    - {date: 2026-03-21, name: Hari Raya Puasa, tentative: true}
+    - {date: 2026-03-22, name: Hari Raya Puasa, tentative: true}
+    - {date: 2026-05-01, name: Workers' Day}
+    - {date: 2026-05-27, name: Hari Raya Haji, tentative: true}
+    - {date: 2026-05-31, name: Wesak Day}
+    - {date: 2026-06-01, name: Yang Dipertuan Agong's Birthday}
+    - {date: 2026-06-17, name: Awal Muharram}
+    - {date: 2026-08-25, name: Birthday of Prophet Muhammad}
+    - {date: 2026-08-31, name: National Day}
+    - {date: 2026-09-16, name: Malaysia Day}
+    - {date: 2026-11-08, name: Deepavali}
+    - {date: 2026-12-25, name: Christmas Day}
+  2027:
+    - {date: 2027-01-01, name: New Year's Day}
+    - {date: 2027-01-22, name: Thaipusam}
+    - {date: 2027-02-01, name: Federal Territory Day}
+    - {date: 2027-02-06, name: Chinese New Year}
+    - {date: 2027-02-07, name: Chinese New Year}
+    - {date: 2027-02-24, name: Nuzul Al'Quran}
+    - {date: 2027-03-10, name: Hari Raya Puasa, tentative: true}
+    - {date: 2027-03-11, name: Hari Raya Puasa, tentative: true}
+    - {date: 2027-05-01, name: Workers' Day}
+    - {date: 2027-05-17, name: Hari Raya Haji, tentative: true}
+    - {date: 2027-05-20, name: Wesak Day}
+    - {date: 2027-06-06, name: Awal Muharram}
+    - {date: 2027-06-07, name: Yang Dipertuan Agong's Birthday}
+    - {date: 2027-08-15, name: Birthday of Prophet Muhammad}
+    - {date: 2027-08-31, name: National Day}
+    - {date: 2027-09-16, name: Malaysia Day}
+    - {date: 2027-10-28, name: Deepavali, tentative: true}
+    - {date: 2027-12-25, name: Christmas Day}
