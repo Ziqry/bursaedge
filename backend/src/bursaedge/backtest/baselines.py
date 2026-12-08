@@ -9,8 +9,9 @@ import numpy as np
 import pandas as pd
 
 from bursaedge.backtest.engine import BacktestConfig, Strategy, run_backtest
+from bursaedge.backtest.fast import entry_outcomes, sample_random_runs
 from bursaedge.backtest.metrics import summarize
-from bursaedge.backtest.strategies import DoNothing, RandomEntry
+from bursaedge.backtest.strategies import DoNothing
 
 
 def buy_and_hold(index_daily: pd.DataFrame, capital: float) -> dict[str, Any]:
@@ -32,14 +33,14 @@ def random_entry_mc(
     target_pct: float = 0.02,
     seed: int = 0,
 ) -> np.ndarray:
-    """Net P&L of ``runs`` random-entry backtests with the same risk rules and costs."""
-    n_symbol_bars = max(len(bars), 1)
-    prob = min(1.0, max(target_trades, 1) / n_symbol_bars * 1.5)
-    out = np.empty(runs)
-    for i in range(runs):
-        strat = RandomEntry(prob=prob, stop_pct=stop_pct, target_pct=target_pct, seed=seed + i)
-        out[i] = summarize(run_backtest(bars, strat, cfg))["net_pnl"]
-    return out
+    """Net P&L of ``runs`` random-entry strategies with the same fill, sizing, stop/target,
+    flat-by and cost rules, each taking as many trades as the strategy did.
+
+    Uses the precomputed outcomes in ``fast`` (milliseconds per run instead of seconds). Known
+    simplification: overlapping random trades are not limited by max positions or cash.
+    """
+    outcomes = entry_outcomes(bars, cfg, stop_pct, target_pct)
+    return sample_random_runs(outcomes, max(target_trades, 1), runs, seed)
 
 
 def compare(
