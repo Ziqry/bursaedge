@@ -1,0 +1,36 @@
+# Run locally:  copy .env.example to .env (change the passwords), then:  docker compose up -d
+# All ports bind to 127.0.0.1 only, so nothing is exposed to your network.
+services:
+  db:
+    image: timescale/timescaledb:latest-pg16
+    env_file: .env
+    volumes: [dbdata:/var/lib/postgresql/data]
+    ports: ["127.0.0.1:5432:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bursaedge"]
+      interval: 5s
+      retries: 20
+    restart: unless-stopped
+
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:latest
+    command: >
+      mlflow server --host 0.0.0.0 --port 5000
+      --backend-store-uri sqlite:///mlflow/mlflow.db
+      --artifacts-destination /mlflow/artifacts
+    volumes: [mlflowdata:/mlflow]
+    ports: ["127.0.0.1:5000:5000"]
+    restart: unless-stopped
+
+  api:
+    build: ./backend
+    env_file: .env
+    depends_on:
+      db: { condition: service_healthy }
+    volumes: ["./config:/app/config:ro"]
+    ports: ["127.0.0.1:8000:8000"]
+    restart: unless-stopped
+
+volumes:
+  dbdata:
+  mlflowdata:
