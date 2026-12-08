@@ -345,3 +345,17 @@ def test_select_universe_uses_daily_bars() -> None:
     )
     eligible = set(u.loc[u["eligible"], "bursa_code"])
     assert eligible == {"1155"}  # 5169 is liquid but PN17
+
+
+def test_no_trade_intervals_are_info_when_market_has_bars() -> None:
+    a = bars()
+    b = a.copy()
+    b["symbol"] = "1023"
+    c = a.copy()
+    c["symbol"] = "5347"
+    thin = b.drop(index=range(10, 30))  # 1023 did not trade for 20 bars; others did
+    issues = quality.check_gaps(pd.concat([a, thin, c], ignore_index=True), "5m")
+    assert [(i.symbol, i.check, i.severity) for i in issues] == [("1023", "no_trade", "info")]
+    outage = pd.concat([x.drop(index=range(10, 30)) for x in (a, b, c)], ignore_index=True)
+    checks = {(i.check, i.severity) for i in quality.check_gaps(outage, "5m")}
+    assert checks == {("gap", "error")}

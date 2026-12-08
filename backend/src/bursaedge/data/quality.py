@@ -90,8 +90,13 @@ def check_gaps(
 ) -> list[Issue]:
     """Missing continuous-session bars, only within [window_start, window_end).
 
-    Defaults: the earliest and latest bar in the whole frame (all symbols), so a request that
-    starts mid-morning or a session still in progress is not reported as missing data.
+    Yahoo omits bars in which a stock did not trade. So a missing bar is classified by what the
+    rest of the frame shows at that time: if most other symbols have a bar, the market was open
+    and the stock simply did not trade (``no_trade``, info). If most symbols are missing too, the
+    feed itself dropped data (``gap``, warn/error). With a single symbol every hole is a ``gap``.
+
+    Window defaults: the earliest and latest bar in the whole frame (all symbols), so a request
+    that starts mid-morning or a session still in progress is not reported as missing data.
     """
     issues: list[Issue] = []
     sub = df[df["interval"] == interval]
@@ -100,6 +105,8 @@ def check_gaps(
     step = INTERVALS[interval]
     lo = window_start if window_start is not None else sub["ts"].min()
     hi = window_end if window_end is not None else sub["ts"].max() + step
+    n_symbols = sub["symbol"].nunique()
+    coverage = sub.groupby("ts")["symbol"].nunique() / n_symbols
     for sym, g in sub.groupby("symbol"):
         days = g["ts"].dt.tz_convert(KL).dt.normalize().unique()
         have = set(g["ts"])
@@ -109,14 +116,30 @@ def check_gaps(
                 for t in expected_bar_starts(pd.Timestamp(day), interval)
                 if lo <= t and t + step <= hi and t not in have
             ]
-            if missing:
+            if not missing:
+                continue
+            outage = [t for t in missing if n_symbols == 1 or coverage.get(t, 0.0) < 0.5]
+            quiet = len(missing) - len(outage)
+            dstr = pd.Timestamp(day).date()
+            if outage:
                 issues.append(
                     Issue(
                         str(sym),
-                        missing[0],
+                        outage[0],
                         "gap",
-                        "warn" if len(missing) < 6 else "error",
-                        f"{len(missing)} missing {interval} bars on {pd.Timestamp(day).date()}",
+                        "warn" if len(outage) < 6 else "error",
+                        f"{len(outage)} missing {interval} bars on {dstr}",
+                    )
+                )
+            if quiet:
+                first = next(t for t in missing if t not in outage)
+                issues.append(
+                    Issue(
+                        str(sym),
+                        first,
+                        "no_trade",
+                        "info",
+                        f"{quiet} {interval} intervals with no trades on {dstr}",
                     )
                 )
     return issues
