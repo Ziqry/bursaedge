@@ -305,3 +305,43 @@ def test_yahoo_drops_placeholder_last_bar() -> None:
     frame.loc[last, (sym, "Volume")] = 0.0
     df = provider_with(frame).normalise(frame, [sym], "5m")
     assert len(df) == 68
+
+
+def test_record_once_batches_and_empty(engine: Engine) -> None:
+    calls: list[list[str]] = []
+
+    class Spy(YahooProvider):
+        def bars(self, symbols, start, end, interval):  # type: ignore[no-untyped-def]
+            calls.append(symbols)
+            return empty_bars()
+
+    now = datetime(2026, 12, 8, 10, 0, tzinfo=KL)
+    assert record_once(engine, Spy(), [str(i) for i in range(120)], "5m", now, batch=50) == 0
+    assert [len(c) for c in calls] == [50, 50, 20]
+    hb = storage.last_heartbeat(engine)
+    assert hb is not None and hb["ok"] and hb["message"] == "no bars returned"
+
+
+def test_select_universe_uses_daily_bars() -> None:
+    from bursaedge.data.recorder import select_universe
+
+    def daily_frame(**kwargs: Any) -> pd.DataFrame:
+        tickers = kwargs["tickers"]
+        idx = pd.bdate_range("2026-11-02", "2026-12-07")
+        cols = pd.MultiIndex.from_product(
+            [tickers, ["Open", "High", "Low", "Close", "Adj Close", "Volume"]]
+        )
+        data = []
+        for _ in idx:
+            row = []
+            for t in tickers:
+                liquid = t in ("1155.KL", "5169.KL")
+                row += [10.0, 10.1, 9.9, 10.0, 10.0, 5e6 if liquid else 1e3]
+            data.append(row)
+        return pd.DataFrame(data, index=idx, columns=cols)
+
+    u = select_universe(
+        YahooProvider(downloader=daily_frame), datetime(2026, 12, 8, 8, 30, tzinfo=KL)
+    )
+    eligible = set(u.loc[u["eligible"], "bursa_code"])
+    assert eligible == {"1155"}  # 5169 is liquid but PN17
