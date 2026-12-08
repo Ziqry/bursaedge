@@ -9,6 +9,6 @@ __pycache__/
 htmlcov/
 node_modules/
 .next/
-data/
+/data/
 mlruns/
 *.duckdb
