@@ -249,3 +249,21 @@ def test_markdown_report_renders() -> None:
     )
     assert "Verdict" in md and "Not financial advice" in md and "Capital sweep" in md
     assert "Buy & hold FBM KLCI" in md
+
+
+def test_exposure_excludes_lunch_and_never_exceeds_one() -> None:
+    bars = pd.concat([make_bars(FLAT, symbol="1155"), make_bars(FLAT, symbol="5347")])
+
+    @dataclass
+    class BuyBoth:
+        name: str = "both"
+
+        def on_bar(self, ts: pd.Timestamp, history: pd.DataFrame) -> Iterable[EntryOrder]:
+            if ts.strftime("%H:%M") == "09:00":
+                return [EntryOrder(s, 9.0, 11.0) for s in ("1155", "5347")]
+            return []
+
+    s = summarize(run_backtest(bars, BuyBoth(), BIG))
+    assert s["trades"] == 2
+    # held 09:05 -> 16:40 = 455 min, minus 120 lunch = 335 of 345 session minutes
+    assert s["exposure_time"] == pytest.approx(335 / 345)

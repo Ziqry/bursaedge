@@ -33,7 +33,14 @@ def summarize(res: BacktestResult) -> dict[str, Any]:
     sd = float(daily.std(ddof=1)) if len(daily) > 1 else 0.0
     down = daily[daily < 0]
     dsd = float(np.sqrt((down**2).mean())) if len(down) else 0.0
-    exposure_min = sum((x.exit_ts - x.entry_ts).total_seconds() / 60 for x in t)
+    # time with at least one position open, in 5-minute slots, excluding the lunch break;
+    # overlapping positions count once, so this can never exceed 1.0
+    slots: set[pd.Timestamp] = set()
+    for x in t:
+        rng = pd.date_range(x.entry_ts, x.exit_ts, freq="5min", inclusive="left")
+        hhmm = rng.hour * 100 + rng.minute
+        slots.update(rng[(hhmm < 1230) | (hhmm >= 1430)])
+    exposure_min = 5 * len(slots)
     session_min = 5.75 * 60 * max(len(res.equity), 1)  # 09:00-12:30 + 14:30-16:45
     turnover = sum(x.shares * (x.entry_px + x.exit_px) for x in t)
     return {
@@ -55,7 +62,7 @@ def summarize(res: BacktestResult) -> dict[str, Any]:
         "expectancy": float(net.mean()) if t else 0.0,
         "sharpe": float(daily.mean() / sd * math.sqrt(TRADING_DAYS)) if sd > 0 else 0.0,
         "sortino": float(daily.mean() / dsd * math.sqrt(TRADING_DAYS)) if dsd > 0 else 0.0,
-        "exposure_time": exposure_min / session_min if t else 0.0,
+        "exposure_time": min(exposure_min / session_min, 1.0) if t else 0.0,
         "turnover_rm": float(turnover),
         "days": len(res.equity),
         "rejected": dict(res.rejected),
