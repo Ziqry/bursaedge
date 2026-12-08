@@ -17,6 +17,7 @@ dependencies = [
 
 [project.scripts]
 bursaedge-record = "bursaedge.data.recorder:main"
+bursaedge-backtest = "bursaedge.backtest.cli:main"
 
 [dependency-groups]
 dev = [
