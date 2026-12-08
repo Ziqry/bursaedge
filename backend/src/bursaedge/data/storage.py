@@ -114,7 +114,10 @@ def init_db(engine: Engine) -> None:
         with engine.begin() as conn:
             conn.execute(text("CREATE EXTENSION IF NOT EXISTS timescaledb"))
             conn.execute(
-                text("SELECT create_hypertable('bar', 'ts', if_not_exists => TRUE, migrate_data => TRUE)")
+                text(
+                    "SELECT create_hypertable('bar', 'ts', "
+                    "if_not_exists => TRUE, migrate_data => TRUE)"
+                )
             )
 
 
@@ -179,7 +182,11 @@ def write_heartbeat(
 
 def last_heartbeat(engine: Engine) -> dict[str, object] | None:
     with engine.connect() as conn:
-        row = conn.execute(select(heartbeat).order_by(heartbeat.c.id.desc()).limit(1)).mappings().first()
+        row = (
+            conn.execute(select(heartbeat).order_by(heartbeat.c.id.desc()).limit(1))
+            .mappings()
+            .first()
+        )
     return dict(row) if row else None
 
 

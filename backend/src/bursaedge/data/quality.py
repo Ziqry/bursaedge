@@ -68,7 +68,9 @@ def check_session_alignment(df: pd.DataFrame) -> list[Issue]:
                 if ph.kind == "continuous" and ph.start <= ts.time() < ph.end:
                     ok = True
         if not ok:
-            issues.append(Issue(r["symbol"], ts, "off_session", "warn", "bar outside continuous phase"))
+            issues.append(
+                Issue(r["symbol"], ts, "off_session", "warn", "bar outside continuous phase")
+            )
     return issues
 
 
@@ -103,7 +105,13 @@ def check_stale(df: pd.DataFrame, run: int = 12) -> list[Issue]:
         hits = g[streak >= run]
         if not hits.empty:
             issues.append(
-                Issue(str(sym), hits["ts"].iloc[0], "stale", "warn", f"{run}+ unchanged zero-volume bars")
+                Issue(
+                    str(sym),
+                    hits["ts"].iloc[0],
+                    "stale",
+                    "warn",
+                    f"{run}+ unchanged zero-volume bars",
+                )
             )
     return issues
 
@@ -121,7 +129,13 @@ def check_outliers(df: pd.DataFrame, k: float = 10.0) -> list[Issue]:
         z = (r - r.median()).abs() / mad
         for idx in z[z > k].index:
             issues.append(
-                Issue(str(sym), g.loc[idx, "ts"], "outlier", "warn", f"return {r[idx]:+.2%}, z={z[idx]:.0f}")
+                Issue(
+                    str(sym),
+                    g.loc[idx, "ts"],
+                    "outlier",
+                    "warn",
+                    f"return {r[idx]:+.2%}, z={z[idx]:.0f}",
+                )
             )
     return issues
 

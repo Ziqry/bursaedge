@@ -18,6 +18,7 @@ from bursaedge.data.schema import BAR_COLUMNS, INTERVALS, empty_bars, validate_b
 from bursaedge.market.calendar import KL
 
 Downloader = Callable[..., pd.DataFrame]
+DEFAULT_DELAY = pd.Timedelta(minutes=15)
 
 
 def bursa_to_yahoo(code: str) -> str:
@@ -38,7 +39,7 @@ class YahooProvider:
 
     def __init__(
         self,
-        delay: pd.Timedelta = pd.Timedelta(minutes=15),
+        delay: pd.Timedelta = DEFAULT_DELAY,
         downloader: Downloader | None = None,
         actions_fetcher: Callable[[str], pd.DataFrame] | None = None,
     ) -> None:
