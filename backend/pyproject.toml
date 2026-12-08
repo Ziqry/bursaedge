@@ -9,7 +9,14 @@ dependencies = [
     "pydantic>=2.9",
     "pydantic-settings>=2.6",
     "pyyaml>=6.0",
+    "yfinance>=1.8.0",
+    "pandas>=3.1.2",
+    "sqlalchemy>=2.1.10",
+    "psycopg[binary]>=3.3.9",
 ]
+
+[project.scripts]
+bursaedge-record = "bursaedge.data.recorder:main"
 
 [dependency-groups]
 dev = [
@@ -21,6 +28,7 @@ dev = [
     "mypy>=1.13",
     "types-pyyaml",
     "pre-commit>=4.0",
+    "pandas-stubs>=3.1.2.261202",
 ]
 
 [build-system]
@@ -42,6 +50,10 @@ python_version = "3.12"
 strict = true
 mypy_path = "src"
 plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+module = ["yfinance", "yfinance.*"]
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
