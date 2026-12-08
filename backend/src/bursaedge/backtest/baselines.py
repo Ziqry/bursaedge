@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import replace
 from typing import Any
 
 import numpy as np
 import pandas as pd
 
-from bursaedge.backtest.engine import BacktestConfig, Strategy, run_backtest
+from bursaedge.backtest.engine import BacktestConfig, Strategy, Trade, run_backtest
 from bursaedge.backtest.fast import entry_outcomes, sample_random_runs
 from bursaedge.backtest.metrics import summarize
 from bursaedge.backtest.strategies import DoNothing
@@ -54,8 +55,18 @@ def compare(
 ) -> dict[str, Any]:
     """Strategy vs do-nothing, buy-and-hold KLCI and random entry. p = share of random runs
     that did at least as well (one-sided)."""
-    main = summarize(run_backtest(bars, strategy, cfg))
+    res = run_backtest(bars, strategy, cfg)
+    main = summarize(res)
     nothing = summarize(run_backtest(bars, DoNothing(), cfg))
+    # random entries copy the strategy's typical stop/target distance when it has trades
+    geo = [
+        ((t.entry_px - t.stop) / t.entry_px, (t.target - t.entry_px) / t.entry_px)
+        for t in res.trades
+        if t.stop == t.stop and t.target == t.target
+    ]
+    if geo:
+        stop_pct = float(np.median([g[0] for g in geo]))
+        target_pct = float(np.median([g[1] for g in geo]))
     mc = random_entry_mc(bars, cfg, main["trades"], runs, stop_pct, target_pct)
     pct = float((mc < main["net_pnl"]).mean() * 100)
     p = float(((mc >= main["net_pnl"]).sum() + 1) / (len(mc) + 1))
@@ -72,9 +83,26 @@ def compare(
             "p95": float(np.percentile(mc, 95)),
             "strategy_percentile": pct,
             "p_value": p,
+            "stop_pct": stop_pct,
+            "target_pct": target_pct,
         },
+        "target_hit": target_hit_rate(res.trades),
         "verdict": verdict(main, p),
     }
+
+
+def target_hit_rate(trades: list[Trade]) -> dict[str, float]:
+    """Share of trades that reached the target, with a 95% Wilson lower bound. The scanner uses
+    the LOWER bound as its win probability, so a small sample cannot look better than it is."""
+    n = len(trades)
+    k = sum(1 for t in trades if t.exit_reason == "target")
+    if n == 0:
+        return {"trades": 0, "hits": 0, "rate": 0.0, "wilson_low": 0.0}
+    z, ph = 1.96, k / n
+    low = (ph + z * z / (2 * n) - z * math.sqrt(ph * (1 - ph) / n + z * z / (4 * n * n))) / (
+        1 + z * z / n
+    )
+    return {"trades": n, "hits": k, "rate": ph, "wilson_low": max(low, 0.0)}
 
 
 def verdict(main: dict[str, Any], p: float) -> str:

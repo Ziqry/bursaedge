@@ -63,6 +63,8 @@ class Trade:
     gross_pnl: float
     fees: float
     reason: str
+    stop: float = float("nan")
+    target: float = float("nan")
 
     @property
     def net_pnl(self) -> float:
@@ -176,6 +178,8 @@ def run_backtest(bars: pd.DataFrame, strategy: Strategy, cfg: BacktestConfig) ->
                 (px - pos.entry_px) * pos.shares,
                 pos.entry_fees + exit_fees,
                 pos.reason,
+                pos.stop,
+                pos.target,
             )
         )
         del open_pos[pos.symbol]

@@ -23,7 +23,7 @@ import pandas as pd
 from bursaedge import DISCLAIMER
 from bursaedge.backtest.baselines import capital_sweep, compare
 from bursaedge.backtest.engine import BacktestConfig, Strategy
-from bursaedge.backtest.strategies import FixedTimeEntry
+from bursaedge.backtest.strategies import FixedTimeEntry, OpeningRangeBreakout
 from bursaedge.data.yahoo import YahooProvider
 from bursaedge.market.calendar import KL
 
@@ -32,7 +32,11 @@ def _fixed_time() -> Strategy:
     return FixedTimeEntry(at="10:00", stop_pct=0.01, target_pct=0.02)
 
 
-STRATEGIES: dict[str, Callable[[], Strategy]] = {"fixed_time": _fixed_time}
+def _orb() -> Strategy:
+    return OpeningRangeBreakout()
+
+
+STRATEGIES: dict[str, Callable[[], Strategy]] = {"fixed_time": _fixed_time, "orb_vwap": _orb}
 
 
 def _fmt(v: Any) -> str:
@@ -45,6 +49,7 @@ def _fmt(v: Any) -> str:
 
 def render_markdown(rep: dict[str, Any], sweep: list[dict[str, Any]], meta: dict[str, Any]) -> str:
     s, rnd = rep["strategy"], rep["random_entry"]
+    th = rep.get("target_hit", {"hits": 0, "trades": 0, "rate": 0.0, "wilson_low": 0.0})
     lines = [
         f"# Backtest report: {s['strategy']}",
         "",
@@ -97,6 +102,10 @@ def render_markdown(rep: dict[str, Any], sweep: list[dict[str, Any]], meta: dict
     lines += [
         "",
         f"Rejected signals: {s['rejected'] or 'none'}",
+        "",
+        f"Target reached in {th['hits']} of {th['trades']} trades "
+        f"({th['rate']:.1%}; 95% lower bound {th['wilson_low']:.1%}). "
+        "The scanner uses the lower bound as its win probability.",
         "",
         "## Capital sweep",
         "",
